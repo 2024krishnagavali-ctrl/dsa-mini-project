@@ -145,6 +145,66 @@ class BusTicketSystem {
     }
     
 }
+    
+    // ===== GUI-friendly helpers (non-print, read-only snapshots) =====
+    List<String> getBookingLines() {
+        List<String> lines = new ArrayList<>();
+        Passenger cursor = head;
+        while (cursor != null) {
+            lines.add("Seat " + cursor.seatNo + ": " + cursor.name);
+            cursor = cursor.next;
+        }
+        return lines;
+    }
+
+    List<String> getWaitingListLines() {
+        return new ArrayList<>(waitingList);
+    }
+
+    int getBookedSeatsCount() {
+        return bookedSeats;
+    }
+
+    int getMaxSeatsCount() {
+        return MAX_SEATS;
+    }
+
+    String getPredictionReport() {
+        StringBuilder sb = new StringBuilder();
+        if (bookingTimes.size() < 2) {
+            sb.append("\n📊 Not enough data for prediction yet.");
+            return sb.toString();
+        }
+
+        long totalInterval = 0L;
+        for (int i = 1; i < bookingTimes.size(); i++) {
+            totalInterval += (bookingTimes.get(i) - bookingTimes.get(i - 1));
+        }
+        long avgBookingInterval = totalInterval / (bookingTimes.size() - 1);
+
+        int remainingSeats = MAX_SEATS - bookedSeats;
+        double minutesToFull = (avgBookingInterval * remainingSeats) / 60000.0;
+
+        double chanceForWaitingList = 0.0;
+        if (!cancelTimes.isEmpty() && !waitingList.isEmpty()) {
+            double cancelRate = cancelTimes.size() / (double) bookingTimes.size();
+            chanceForWaitingList = Math.min(1.0, cancelRate / waitingList.size());
+        }
+
+        sb.append("\n📈 PREDICTION REPORT:\n");
+        sb.append(String.format("Seats booked: %d / %d\n", bookedSeats, MAX_SEATS));
+        sb.append(String.format("Estimated time until bus is full: %.2f minutes\n", minutesToFull));
+
+        if (waitingList.isEmpty()) {
+            sb.append("🎟️ No one in the waiting list currently.");
+        } else {
+            sb.append(String.format(
+                "🎯 Estimated chance of getting a seat (for waiting list): %.1f%%",
+                chanceForWaitingList * 100
+            ));
+        }
+        return sb.toString();
+    }
 }
 
 public class busManagementSystem {
